@@ -13,7 +13,7 @@ Use the bundled script for normal scraping:
 python3 scripts/fetch_baidu_hotsearch.py -o baidu_hotsearch.json
 ```
 
-The script has no third-party Python dependencies. It fetches the Baidu realtime board, parses the embedded `<!--s-data:{...}-->` payload first, and falls back to lightweight HTML parsing if the structured block is unavailable.
+The script has no third-party Python dependencies. It fetches the Baidu realtime board, parses the embedded `<!--s-data:{...}-->` payload first, and falls back to lightweight HTML parsing if the structured block is unavailable. By default, each emitted item only includes `title` and `description`; use `--full` to emit all normalized item fields.
 
 ## Workflow
 
@@ -30,9 +30,11 @@ Return a JSON object with:
 - `source_url`: scraped URL
 - `fetched_at`: UTC ISO timestamp
 - `count`: number of items emitted
-- `items`: ranked hot search entries
+- `items`: hot search entries
 
-Each item includes `rank`, `title`, `query`, `hot_score`, `hot_score_text`, `hot_change`, `hot_tag`, `description`, `url`, `app_url`, `image`, `is_top`, and `source_index`.
+By default, each item includes `title` and `description`.
+
+With `--full`, each item includes `rank`, `title`, `query`, `hot_score`, `hot_score_text`, `hot_change`, `hot_tag`, `description`, `url`, `app_url`, `image`, `is_top`, and `source_index`.
 
 ## Script Options
 
@@ -41,7 +43,8 @@ python3 scripts/fetch_baidu_hotsearch.py \
   --url "https://top.baidu.com/board?tab=realtime" \
   --output baidu_hotsearch.json \
   --limit 50 \
-  --timeout 10
+  --timeout 10 \
+  --full
 ```
 
 Use `--compact` when the consumer needs single-line JSON.

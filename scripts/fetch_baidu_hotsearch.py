@@ -4,6 +4,9 @@ Fetch Baidu realtime hot search board and output JSON.
 
 Default source:
     https://top.baidu.com/board?tab=realtime
+
+By default each item only includes title and description. Use --full to emit
+all normalized fields.
 """
 
 from __future__ import annotations
@@ -157,16 +160,34 @@ def parse_from_html_fallback(html: str) -> list[dict[str, Any]]:
     return items
 
 
-def build_result(url: str, items: list[dict[str, Any]], limit: int | None) -> dict[str, Any]:
+def slim_item(item: dict[str, Any]) -> dict[str, str]:
+    return {
+        "title": str(item.get("title") or ""),
+        "description": str(item.get("description") or ""),
+    }
+
+
+def build_result(
+    url: str,
+    items: list[dict[str, Any]],
+    limit: int | None,
+    full: bool,
+) -> dict[str, Any]:
     if limit is not None:
         items = items[:limit]
+
+    output_items: list[dict[str, Any]]
+    if full:
+        output_items = items
+    else:
+        output_items = [slim_item(item) for item in items]
 
     return {
         "source": "baidu_top_realtime",
         "source_url": url,
         "fetched_at": datetime.now(timezone.utc).isoformat(),
-        "count": len(items),
-        "items": items,
+        "count": len(output_items),
+        "items": output_items,
     }
 
 
@@ -177,6 +198,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("-l", "--limit", type=int, help="limit number of hot search items")
     parser.add_argument("--timeout", type=float, default=10.0, help="request timeout in seconds")
     parser.add_argument("--compact", action="store_true", help="emit compact JSON without indentation")
+    parser.add_argument("--full", action="store_true", help="emit all normalized fields for each item")
     return parser.parse_args()
 
 
@@ -189,7 +211,7 @@ def main() -> int:
             items = parse_from_s_data(html)
         except Exception:
             items = parse_from_html_fallback(html)
-        result = build_result(args.url, items, args.limit)
+        result = build_result(args.url, items, args.limit, args.full)
     except Exception as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
